@@ -114,41 +114,31 @@ themeButton.onclick=()=>{
   try{localStorage.setItem('msr-theme',document.documentElement.dataset.theme)}catch{}
 };
 const form=document.querySelector('#contactForm');
-const notice=document.querySelector('#notice');
-const submit=form.querySelector('button');
-form.addEventListener('input',e=>{e.target.setCustomValidity('')});
-form.addEventListener('submit',async event=>{
-  event.preventDefault();
-  if(submit.disabled||form.elements._honey.value)return;
-  const values={};
-  for(const key of ['name','email','subject','message']){
+const emailDraft=document.querySelector('#emailDraft');
+const recipient=emailDraft.href;
+const names=['name','email','subject','message'];
+function updateDraft(){
+  const [name,email,subject,message]=names.map(key=>form.elements.namedItem(key).value.trim());
+  const body=[message,[name,email].filter(Boolean).join('\n')].filter(Boolean).join('\n\n');
+  emailDraft.href=recipient+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+}
+form.addEventListener('input',event=>{
+  event.target.setCustomValidity('');
+  updateDraft();
+});
+emailDraft.addEventListener('click',updateDraft);
+form.addEventListener('submit',event=>{
+  if(form.elements._honey.value){event.preventDefault();return}
+  for(const key of names){
     const field=form.elements.namedItem(key);
-    values[key]=field.value.trim();
-    if(!values[key]){field.setCustomValidity('Please fill out this field.');field.reportValidity();return}
+    if(!field.value.trim()){
+      event.preventDefault();
+      field.setCustomValidity('Please fill out this field.');
+      field.reportValidity();
+      return;
+    }
   }
-  values._subject='Portfolio enquiry · '+values.subject;
-  submit.disabled=true;
-  notice.textContent='Sending…';
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),18000);
-  try{
-    const response=await fetch(form.action.replace('formsubmit.co/','formsubmit.co/ajax/'),{
-      method:'POST',body:JSON.stringify(values),signal:controller.signal,
-      headers:{'Content-Type':'application/json','Accept':'application/json'},credentials:'omit'
-    });
-    const result=await response.json();
-    if(/activat|confirm your email/i.test(result.message||'')){
-      notice.textContent='The inbox needs activation. Please use the email link to contact me directly.';
-    }else if(response.ok&&(result.success===true||result.success==='true')){
-      notice.textContent='Message sent successfully. Thank you for getting in touch!';
-      form.reset();
-    }else throw Error('Submission not confirmed');
-  }catch{
-    notice.textContent='Unable to confirm delivery. ';
-    const link=document.createElement('a');
-    link.href='mailto:medagumsatishreddy@gmail.com?subject='+encodeURIComponent(values.subject)+'&body='+encodeURIComponent(values.message+'\n\n'+values.name+'\n'+values.email);
-    link.textContent='Open this message in your email app';
-    notice.append(link);
-  }finally{
-    clearTimeout(timeout);submit.disabled=false;
-  }
+  form.elements._subject.value='Portfolio enquiry · '+form.elements.namedItem('subject').value.trim();
+  // Let the browser post directly so FormSubmit can display verification or errors.
+  // Keep this tab intact in case the visitor needs the email fallback.
 });
