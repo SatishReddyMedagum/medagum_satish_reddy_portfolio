@@ -10,7 +10,7 @@
 <link rel="icon" href="brand.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="art.js"></script>
-<script defer src="site.js?v=2"></script>
+<script defer src="site.js?v=3"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -115,15 +115,14 @@
 <a href="https://www.linkedin.com/in/medagum-satish-reddy-214713316/" target="_blank" rel="noopener"><svg><use href="#linkedin"/></svg>LinkedIn</a>
 <a href="https://github.com/SatishReddyMedagum" target="_blank" rel="noopener"><svg><use href="#github"/></svg>GitHub</a>
 </div></div>
-<form action="https://formsubmit.co/medagumsatishreddy@gmail.com" method="post" id="contactForm" target="_blank" rel="noopener" aria-describedby="notice">
+<form action="mailto:medagumsatishreddy@gmail.com" method="post" enctype="text/plain" id="contactForm" aria-describedby="draftHelp">
 <label>Full name<input name="name" autocomplete="name" required maxlength="90" placeholder="Your name"></label>
 <label>Email address<input name="email" autocomplete="email" type="email" required maxlength="254" placeholder="you@example.com"></label>
 <label class="wide">Subject<input name="subject" required maxlength="140" placeholder="What would you like to discuss?"></label>
 <label class="wide">Message<textarea name="message" required rows="5" maxlength="3000" placeholder="Write your message here"></textarea></label>
-<input hidden name="_honey" tabindex="-1" autocomplete="off">
-<input type="hidden" name="_subject" value="New message from Satish’s portfolio">
-<div class="wide submitrow"><button type="submit" class="btn primary"><svg><use href="#mail"/></svg>Send message</button><small>Opens FormSubmit in a new tab</small></div>
-<div class="wide" id="notice"><a id="emailDraft" href="mailto:medagumsatishreddy@gmail.com">Send by email instead</a></div>
+<div class="wide submitrow"><button type="submit" class="btn primary"><svg><use href="#mail"/></svg>Open email app</button><button type="submit" class="btn" value="gmail">Open Gmail</button><button type="button" id="copyDraft">Copy message</button></div>
+<small class="wide" id="draftHelp">Review your draft and press Send in your email app to finish.</small>
+<div class="wide" id="notice" role="status"></div>
 </form>
 </div></section>
 </main>

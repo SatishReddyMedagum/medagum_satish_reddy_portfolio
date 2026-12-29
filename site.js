@@ -114,31 +114,55 @@ themeButton.onclick=()=>{
   try{localStorage.setItem('msr-theme',document.documentElement.dataset.theme)}catch{}
 };
 const form=document.querySelector('#contactForm');
-const emailDraft=document.querySelector('#emailDraft');
-const recipient=emailDraft.href;
-const names=['name','email','subject','message'];
-function updateDraft(){
-  const [name,email,subject,message]=names.map(key=>form.elements.namedItem(key).value.trim());
-  const body=[message,[name,email].filter(Boolean).join('\n')].filter(Boolean).join('\n\n');
-  emailDraft.href=recipient+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
-}
-form.addEventListener('input',event=>{
-  event.target.setCustomValidity('');
-  updateDraft();
-});
-emailDraft.addEventListener('click',updateDraft);
-form.addEventListener('submit',event=>{
-  if(form.elements._honey.value){event.preventDefault();return}
-  for(const key of names){
+const notice=document.querySelector('#notice');
+const recipient=form.action.slice('mailto:'.length);
+function readDraft(){
+  const parts=[];
+  for(const key of ['name','email','subject','message']){
     const field=form.elements.namedItem(key);
     if(!field.value.trim()){
-      event.preventDefault();
       field.setCustomValidity('Please fill out this field.');
       field.reportValidity();
       return;
     }
+    parts.push(field.value.trim());
   }
-  form.elements._subject.value='Portfolio enquiry · '+form.elements.namedItem('subject').value.trim();
-  // Let the browser post directly so FormSubmit can display verification or errors.
-  // Keep this tab intact in case the visitor needs the email fallback.
+  const [name,email,subject,message]=parts;
+  return {subject,body:message+'\r\n\r\n'+name+'\r\n'+email};
+}
+form.addEventListener('input',event=>{
+  event.target.setCustomValidity('');
+  notice.textContent='';
+});
+form.addEventListener('submit',event=>{
+  event.preventDefault();
+  const draft=readDraft();
+  if(!draft)return;
+  const subject=encodeURIComponent(draft.subject),body=encodeURIComponent(draft.body);
+  notice.textContent='If no draft opens, copy your message and email '+recipient+'.';
+  if(event.submitter?.value==='gmail'){
+    const url='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(recipient)+'&su='+subject+'&body='+body;
+    window.open(url,'_blank','noopener,noreferrer');
+  }else{
+    window.location.href='mailto:'+recipient+'?subject='+subject+'&body='+body;
+  }
+});
+document.querySelector('#copyDraft').addEventListener('click',async()=>{
+  if(!form.reportValidity())return;
+  const draft=readDraft();
+  if(!draft)return;
+  const text='To: '+recipient+'\nSubject: '+draft.subject+'\n\n'+draft.body;
+  try{
+    await navigator.clipboard.writeText(text);
+    notice.textContent='Copied. Paste into an email and send it to '+recipient+'.';
+  }catch{
+    const copy=document.createElement('textarea');
+    copy.readOnly=true;
+    copy.value=text;
+    copy.rows=6;
+    copy.setAttribute('aria-label','Email draft to copy');
+    notice.textContent='Copy this draft into your email app.';
+    notice.append(copy);
+    copy.select();
+  }
 });
