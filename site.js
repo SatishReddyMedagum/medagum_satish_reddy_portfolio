@@ -115,54 +115,50 @@ themeButton.onclick=()=>{
 };
 const form=document.querySelector('#contactForm');
 const notice=document.querySelector('#notice');
-const recipient=form.action.slice('mailto:'.length);
-function readDraft(){
-  const parts=[];
-  for(const key of ['name','email','subject','message']){
-    const field=form.elements.namedItem(key);
+const submit=form.querySelector('button[type="submit"]');
+form.addEventListener('input',event=>{
+  event.target.setCustomValidity('');
+  if(!submit.disabled) notice.textContent='';
+});
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(submit.disabled || form.elements._honey.value)return;
+  const fields=['name','email','subject','message'].map(key=>form.elements.namedItem(key));
+  for(const field of fields){
     if(!field.value.trim()){
       field.setCustomValidity('Please fill out this field.');
       field.reportValidity();
       return;
     }
-    parts.push(field.value.trim());
   }
-  const [name,email,subject,message]=parts;
-  return {subject,body:message+'\r\n\r\n'+name+'\r\n'+email};
-}
-form.addEventListener('input',event=>{
-  event.target.setCustomValidity('');
-  notice.textContent='';
-});
-form.addEventListener('submit',event=>{
-  event.preventDefault();
-  const draft=readDraft();
-  if(!draft)return;
-  const subject=encodeURIComponent(draft.subject),body=encodeURIComponent(draft.body);
-  notice.textContent='If no draft opens, copy your message and email '+recipient+'.';
-  if(event.submitter?.value==='gmail'){
-    const url='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(recipient)+'&su='+subject+'&body='+body;
-    window.open(url,'_blank','noopener,noreferrer');
-  }else{
-    window.location.href='mailto:'+recipient+'?subject='+subject+'&body='+body;
-  }
-});
-document.querySelector('#copyDraft').addEventListener('click',async()=>{
-  if(!form.reportValidity())return;
-  const draft=readDraft();
-  if(!draft)return;
-  const text='To: '+recipient+'\nSubject: '+draft.subject+'\n\n'+draft.body;
+  const data=new FormData(form);
+  for(const field of fields)data.set(field.name,field.value.trim());
+  data.set('_subject','Portfolio enquiry · '+data.get('subject'));
+  const endpoint=new URL(form.action);
+  endpoint.pathname='/ajax'+endpoint.pathname;
+  submit.disabled=true;
+  form.setAttribute('aria-busy','true');
+  notice.textContent='Sending…';
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),18000);
   try{
-    await navigator.clipboard.writeText(text);
-    notice.textContent='Copied. Paste into an email and send it to '+recipient+'.';
+    const response=await fetch(endpoint,{
+      method:'POST',body:data,signal:controller.signal,
+      headers:{Accept:'application/json'},credentials:'omit'
+    });
+    if(!response.ok)throw Error('Submission failed');
+    const result=await response.json();
+    if(/activat|confirm your email|verify your email/i.test(result.message||'')){
+      notice.textContent='The contact form is awaiting email verification. Your message has been kept here.';
+    }else if(result.success===true || result.success==='true'){
+      if(fields.every(field=>field.value.trim()===data.get(field.name)))form.reset();
+      notice.textContent='Message submitted. Thank you for getting in touch!';
+    }else throw Error('Unconfirmed response');
   }catch{
-    const copy=document.createElement('textarea');
-    copy.readOnly=true;
-    copy.value=text;
-    copy.rows=6;
-    copy.setAttribute('aria-label','Email draft to copy');
-    notice.textContent='Copy this draft into your email app.';
-    notice.append(copy);
-    copy.select();
+    notice.textContent='Delivery could not be confirmed. Your message is still here. Please try again later.';
+  }finally{
+    clearTimeout(timeout);
+    form.removeAttribute('aria-busy');
+    submit.disabled=false;
   }
 });
