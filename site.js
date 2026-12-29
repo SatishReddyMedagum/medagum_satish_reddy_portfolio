@@ -116,6 +116,17 @@ themeButton.onclick=()=>{
 const form=document.querySelector('#contactForm');
 const notice=document.querySelector('#notice');
 const submit=form.querySelector('button[type="submit"]');
+const gmail=document.querySelector('#openGmail');
+gmail.addEventListener('click',()=>{
+  if(submit.disabled)return;
+  const value=key=>form.elements.namedItem(key).value.trim();
+  const signature=[value('name'),value('email')].filter(Boolean).join('\n');
+  const body=[value('message'),signature].filter(Boolean).join('\n\n');
+  const to=decodeURIComponent(new URL(form.action).pathname.slice(1));
+  const url=new URL('https://mail.google.com/mail/');
+  url.search=new URLSearchParams({view:'cm',fs:'1',to,su:value('subject'),body}).toString();
+  window.open(url.href,'_blank','noopener,noreferrer');
+});
 form.addEventListener('input',event=>{
   event.target.setCustomValidity('');
   if(!submit.disabled) notice.textContent='';
@@ -136,7 +147,7 @@ form.addEventListener('submit',async event=>{
   data.set('_subject','Portfolio enquiry · '+data.get('subject'));
   const endpoint=new URL(form.action);
   endpoint.pathname='/ajax'+endpoint.pathname;
-  submit.disabled=true;
+  submit.disabled=gmail.disabled=true;
   form.setAttribute('aria-busy','true');
   notice.textContent='Sending…';
   const controller=new AbortController();
@@ -149,16 +160,16 @@ form.addEventListener('submit',async event=>{
     if(!response.ok)throw Error('Submission failed');
     const result=await response.json();
     if(/activat|confirm your email|verify your email/i.test(result.message||'')){
-      notice.textContent='The contact form is awaiting email verification. Your message has been kept here.';
+      notice.textContent='The contact form is awaiting email verification. Use Open Gmail to send your message.';
     }else if(result.success===true || result.success==='true'){
       if(fields.every(field=>field.value.trim()===data.get(field.name)))form.reset();
       notice.textContent='Message submitted. Thank you for getting in touch!';
     }else throw Error('Unconfirmed response');
   }catch{
-    notice.textContent='Delivery could not be confirmed. Your message is still here. Please try again later.';
+    notice.textContent='Delivery could not be confirmed. Choose Open Gmail to use the same message.';
   }finally{
     clearTimeout(timeout);
     form.removeAttribute('aria-busy');
-    submit.disabled=false;
+    submit.disabled=gmail.disabled=false;
   }
 });
